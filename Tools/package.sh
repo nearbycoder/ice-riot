@@ -26,6 +26,8 @@ if [[ "$WHAT" == mac ]]; then
   rm -rf "$PROJECT_DIR/Build/Packaged/Mac/IceRiot.app"; mkdir -p "$PROJECT_DIR/Build/Packaged/Mac"
   APP=$(ls -d "$PROJECT_DIR"/Saved/StagedBuilds/Mac/IceRiot*.app | head -1)
   ditto "$APP" "$PROJECT_DIR/Build/Packaged/Mac/IceRiot.app"
+  # drop local symbols (halves the executable), then ad-hoc sign the whole bundle
+  strip -x "$PROJECT_DIR/Build/Packaged/Mac/IceRiot.app/Contents/MacOS/"IceRiot* 2>/dev/null || true
   codesign --force --deep -s - "$PROJECT_DIR/Build/Packaged/Mac/IceRiot.app" || true
   echo "Packaged: $PROJECT_DIR/Build/Packaged/Mac/IceRiot.app"
 else
