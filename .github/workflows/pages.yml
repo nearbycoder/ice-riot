@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "site/**"
+      - "site-play/**"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -61,7 +62,17 @@ jobs:
           mkdir -p _site/play
           cp -R "$src"/. _site/play/
           echo "Browser build: $(du -sh _site/play | cut -f1)"
-          [ -f _site/play/index.html ] || echo "::warning::play/ has no index.html"
+          if [ ! -f _site/play/index.html ]; then
+            echo "::warning::play/ has no index.html"
+            exit 0
+          fi
+          # Make the game installable (Add to Home Screen): the manifest and icons live in site-play/.
+          # Skipped when the build already links its own manifest (bInstallable in the Wasm settings).
+          if ! grep -qE 'rel="?manifest' _site/play/index.html; then
+            cp -R site-play/. _site/play/
+            sed -i '0,/<title>/s##<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png">&#' _site/play/index.html
+            grep -q 'rel="manifest"' _site/play/index.html || echo "::warning::could not add the manifest link to play/index.html"
+          fi
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
